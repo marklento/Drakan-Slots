@@ -192,7 +192,46 @@ body.lobby #list>*{flex:0 0 auto!important;zoom:1!important;height:min(56vh,520p
 <dialog id="bonus"><h1>Jackpot Revel</h1><div class="mini"><div class="wiz"></div><p class="say"></p></div><div class="box"><small id="bm"></small><b id="bw"></b></div><div id="bd"></div><button id="done" hidden>Collect</button></dialog>
 <dialog id="pays"><div id="pt"></div><button onclick="pays.close()">Close</button></dialog>
 <svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg><div id="sky"></div><button id="gear" aria-label="Settings"><svg viewBox="0 0 40 40" width="28"><circle cx="20" cy="20" r="14" fill="none" stroke="#f2c14e" stroke-width="7" stroke-dasharray="6 5"/><circle cx="20" cy="20" r="9" fill="none" stroke="#ffe9a0" stroke-width="6"/></svg></button>
-<dialog id="set"><h1>Settings</h1><p class="ver" style="margin:-4px 0 10px;font-size:12px;opacity:.75"></p><label>Volume <b id="vn"></b><input id="vol" type="range" min="0" max="100"></label><p>Background</p><div class="row" id="th"></div><p>Auto spin stops after <input id="at" type="number" min="1" max="30" style="width:64px"> minutes, or after losing <input id="al" type="number" min="5" max="100" style="width:64px"> % of your money.</p><details><summary>Debug test menu</summary><p>Next spin only. Test wins pay play coins.</p><div class="row" id="dbg"></div></details><button id="sc">Close</button></dialog>
+<dialog id="set">
+  <div class="settings-shell">
+    <header class="settings-header">
+      <div><span class="settings-eyebrow">Game options</span><h1>Settings</h1></div>
+      <p class="ver"></p>
+    </header>
+    <div class="settings-content">
+      <section class="settings-section">
+        <div class="settings-section-heading"><h2>Volume</h2><b id="vn"></b></div>
+        <label class="volume-control"><span>Volume</span><input id="vol" type="range" min="0" max="100" aria-label="Volume"></label>
+      </section>
+      <section class="settings-section">
+        <div class="settings-section-heading"><h2>Background</h2></div>
+        <div class="row theme-options" id="th"></div>
+      </section>
+      <section class="settings-section">
+        <div class="settings-section-heading"><h2>Auto Spin</h2></div>
+        <p class="settings-help">Stop auto spin when either limit is reached.</p>
+        <div class="auto-spin-grid">
+          <label for="at"><span>Time limit</span><div><input id="at" type="number" min="1" max="30"><small>minutes</small></div></label>
+          <label for="al"><span>Loss limit</span><div><input id="al" type="number" min="5" max="100"><small>% of balance</small></div></label>
+        </div>
+      </section>
+      <button class="debug-entry" id="debugOpen" type="button"><span><b>Debug Test Menu</b><small>Choose a next-spin test result</small></span><i aria-hidden="true">›</i></button>
+    </div>
+    <footer class="settings-footer"><button id="sc" type="button">Close</button></footer>
+  </div>
+</dialog>
+<dialog id="debugSet">
+  <div class="settings-shell debug-shell">
+    <header class="settings-header">
+      <div><span class="settings-eyebrow">Testing</span><h1>Debug Test Menu</h1></div>
+      <button class="dialog-icon-close" id="debugClose" type="button" aria-label="Close">×</button>
+    </header>
+    <div class="settings-content">
+      <p class="settings-help debug-help">Select a result for the next spin only. Test wins pay play coins.</p>
+      <div class="row debug-options" id="dbg"></div>
+    </div>
+  </div>
+</dialog>
 <dialog id="chest"><h1>Starfall Chest</h1><div class="mini"><div class="wiz"></div><p class="say"></p></div><div id="art"></div><div class="box"><small id="cm"></small><b id="cw"></b></div><p><button id="open"></button></p></dialog>
 <div id="load"><div class="ldc"></div><p id="ldt"></p></div>
 <script>
@@ -345,7 +384,7 @@ $("chest").oncancel=e=>e.preventDefault();
 function testGrid(k){if(k=="big")return Array(15).fill(0);const g=Array.from({length:15},(_,i)=>i%5);if(k=="bonus")g[0]=g[7]=g[14]=7;if(k=="small")g[5]=g[6]=g[7]=3;return g}
 const THEMES=[["Moonlit","#3b2378","#140b33"],["Forest","#1f6b45","#0a2a1d"],["Ember","#8a2f1c","#33100a"],["Ocean","#14607f","#082436"]],DBG=[["Off",null],["25x win","big"],["Bonus round","bonus"],["Small win","small"],["No win","none"]];
 function theme(){const t=THEMES[st.theme]||THEMES[0];document.body.style.setProperty("--a",t[1]);document.body.style.setProperty("--b",t[2])}
-const APP_VERSION="0.6.7";
+const APP_VERSION="0.6.8";
 function settings(){document.querySelector(".ver").textContent="Version "+APP_VERSION;$("vol").value=st.vol;$("vn").textContent=st.vol+"%";[...$("th").children].forEach((b,i)=>b.classList.toggle("on",i==st.theme));[...$("dbg").children].forEach((b,i)=>b.classList.toggle("on",DBG[i][1]===force))}
 const add=(box,list,fn)=>list.forEach((x,i)=>{const b=document.createElement("button");b.textContent=x[0];b.onclick=()=>{fn(x,i);settings();ui()};$(box).append(b)});
 add("th",THEMES,(x,i)=>{st.theme=i;save();theme()});add("dbg",DBG,x=>force=x[1]);
@@ -353,6 +392,8 @@ $("vol").oninput=e=>{st.vol=+e.target.value;save();settings()};$("vol").onchange
 $("gear").onclick=()=>{settings();$("at").value=st.auto.min;$("al").value=st.auto.loss;$("set").showModal()};
 $("at").onchange=e=>{st.auto.min=Math.min(30,Math.max(1,+e.target.value||2));save()};
 $("al").onchange=e=>{st.auto.loss=Math.min(100,Math.max(5,+e.target.value||25));save()};$("sc").onclick=()=>$("set").close();
+$("debugOpen").onclick=()=>{$("set").close();settings();$("debugSet").showModal()};
+$("debugClose").onclick=()=>{$("debugSet").close()};
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!="spin")SFX.click()});
 function countUp(win,bet){
  const el=$("win");el.classList.add("pulse");if(win>=25*bet)celebrate();
@@ -663,4 +704,51 @@ body #menu .free.ready{filter:drop-shadow(0 0 9px rgba(255,214,90,.9)) saturate(
 @keyframes fcPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 </style>
 <style>body.lobby #list{justify-content:flex-start!important}</style>
+<style>
+#set,#debugSet{width:min(94vw,560px);max-height:min(90dvh,760px);padding:0;background:#29272f;color:#f7f1df;border:2px solid #d4a943;border-radius:22px;overflow:hidden;box-shadow:0 24px 70px #000d;isolation:isolate;transform:translateZ(0);text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}
+#set::backdrop,#debugSet::backdrop{background:#09070dcc}
+.settings-shell{height:100%;max-height:min(88dvh,740px);display:flex;flex-direction:column;text-align:left;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.settings-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;background:linear-gradient(120deg,#74293a,#4a1b27);border-bottom:2px solid #d4a943}
+.settings-header h1{margin:2px 0 0!important;font:900 28px/1 Cinzel,Georgia,serif!important;color:#f7d045!important;text-shadow:0 1px 0 #351018!important;text-align:left}
+.settings-eyebrow{text-transform:uppercase;letter-spacing:.18em;font:700 10px/1 system-ui,sans-serif;color:#d9c6c9;filter:blur(.12px)}
+.settings-header .ver{margin:0!important;color:#d9c6c9;font:700 11px/1.2 system-ui,sans-serif;opacity:1!important;text-align:right}
+.settings-content{overflow-y:auto;padding:16px 22px 18px;background:#29272f}
+.settings-section{padding:14px 0;border-bottom:1px solid #ffffff1c}
+.settings-section:first-child{padding-top:2px}
+.settings-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.settings-section-heading h2{font:900 15px/1 Cinzel,Georgia,serif;color:#f7d045;text-align:left;text-shadow:0 1px 0 #17151c}
+.settings-section-heading>b{color:#fff4d6;font:800 13px system-ui,sans-serif}
+.settings-help{margin:0 0 12px!important;color:#ddd8df;font:500 12px/1.45 system-ui,sans-serif;text-align:left;text-rendering:optimizeLegibility}
+.volume-control{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;color:#ddd8df;font:700 12px system-ui,sans-serif}
+.volume-control>span{display:none}
+#set input[type=range]{width:100%;height:24px;margin:0!important;accent-color:#f7d045}
+#set .row{justify-content:flex-start;margin:0}
+.theme-options{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.theme-options button,.debug-options button{min-height:46px;padding:8px 10px;border:1px solid #68626f;border-radius:10px;background:#17151c!important;box-shadow:none!important;color:#fff!important;font:800 12px system-ui,sans-serif;text-rendering:geometricPrecision}
+.theme-options button.on,.debug-options button.on{background:#d4a943!important;border-color:#ffe58a!important;color:#2b1b20!important}
+.auto-spin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.auto-spin-grid label>span{display:block;margin-bottom:6px;color:#ddd8df;font:700 11px system-ui,sans-serif}
+.auto-spin-grid label>div{height:46px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#17151c;border:1px solid #68626f;border-radius:10px}
+.auto-spin-grid input{width:58px!important;min-width:0;height:32px!important;padding:0 4px;background:#29272f;border:1px solid #8a8490;border-radius:6px;color:#fff!important;font:800 16px system-ui,sans-serif;text-align:center;text-rendering:geometricPrecision}
+.auto-spin-grid small{color:#ddd8df;font:600 11px system-ui,sans-serif;white-space:nowrap}
+.debug-entry{width:100%;min-height:66px;margin-top:14px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border:1px solid #d4a943!important;border-radius:12px;background:#17151c!important;box-shadow:none!important;text-align:left}
+.debug-entry span{display:flex;flex-direction:column;gap:3px}
+.debug-entry b{color:#f7d045;font:900 14px system-ui,sans-serif}
+.debug-entry small{color:#ddd8df;font:500 11px system-ui,sans-serif}
+.debug-entry i{font:400 34px/1 system-ui,sans-serif;color:#d4a943}
+.settings-footer{display:flex;justify-content:flex-end;padding:12px 22px;border-top:1px solid #ffffff1c;background:#242129}
+.settings-footer button{min-width:112px;min-height:44px;background:#74293a!important;border:1px solid #d4a943!important;border-radius:10px!important;box-shadow:none!important;font:800 13px system-ui,sans-serif}
+.dialog-icon-close{width:42px;height:42px;padding:0!important;display:grid!important;place-items:center!important;border:1px solid #d4a943!important;border-radius:10px!important;background:#17151c!important;box-shadow:none!important;font:300 28px/1 system-ui,sans-serif!important}
+.debug-shell{max-height:min(70dvh,580px)}
+.debug-help{padding-top:4px}
+.debug-options{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px}
+@media(max-width:520px){
+ #set,#debugSet{width:94vw}
+ .settings-header{padding:16px}
+ .settings-content{padding:14px 16px}
+ .theme-options{grid-template-columns:1fr 1fr}
+ .auto-spin-grid{grid-template-columns:1fr}
+ .settings-footer{padding:10px 16px}
+}
+</style>
 </body></html>

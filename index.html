@@ -310,8 +310,8 @@ const tickSound=()=>{if(tension&&stopped===4)SFX.tense();else if(b1&&(stopped===
  save();$("spin").classList.add("down");$("msg").textContent="Spinning";$("win").textContent="$0.00";$("win").classList.remove("pulse");ui();
  cells.forEach(c=>{c.classList.remove("hit","glow-hi");});reelSpinStart();
  const t=setInterval(()=>(tickSound()),90);
- const stopFns=[],stopTimers=[];for(let col=0;col<5;col++){const f=()=>{stopped=col+1;if(col==0&&b1)setTimeout(SFX.hint1,150);if(col==2&&b3)setTimeout(SFX.hint2,150);for(let r=0;r<3;r++){const i=r*5+col;cells[i].classList.remove("blur");cells[i].innerHTML=SYM[g[i]];cells[i].classList.add("land");setTimeout(()=>cells[i].classList.remove("land"),560)}reelStop(col,g);SFX.stop();
-  if(col<4)return;const finish=()=>{clearInterval(t);busy=false;shown+=win;hits.forEach(i=>{cells[i].classList.add("hit");if([4,5,6].includes(g[i]))cells[i].classList.add("glow-hi")});
+ const stopFns=[],stopTimers=[];for(let col=0;col<5;col++){const f=()=>{stopped=col+1;if(col==0&&b1)setTimeout(SFX.hint1,150);if(col==2&&b3)setTimeout(SFX.hint2,150);for(let r=0;r<3;r++){const i=r*5+col;cells[i].classList.remove("blur");cells[i].innerHTML=SYM[g[i]];cells[i].classList.add("land");setTimeout(()=>cells[i].classList.remove("land"),560)}if(col==4)setTimeout(()=>clearInterval(t),RS_TOTAL*1000+20);reelStop(col,g,col==4?()=>clearInterval(t):null);SFX.stop();
+  if(col<4)return;const finish=()=>{busy=false;shown+=win;hits.forEach(i=>{cells[i].classList.add("hit");if([4,5,6].includes(g[i]))cells[i].classList.add("glow-hi")});
   $("spin").classList.remove("down");countUp(win,bet);ui();if(win)SFX.win();const m=win>=10*bet?"big":sc.length>2?"bonus":win>bet?"win":win?"partial":sc.length==2?"near":"loss";mood(m);if(win>bet)fx(m=="big"?60:20);if(m=="big")boom();if(st.bonus){bonusCelebrate();setTimeout(()=>loadThen(bonus,"Opening the Chest Vault...","vault"),2200)}else setTimeout(chest,900)};
   setTimeout(finish,(RS_TOTAL*1000)+80)};stopFns.push(f);stopTimers.push(setTimeout(f,col==4&&tension?4200:600+col*300))}
 fastStop=()=>{stopTimers.forEach(clearTimeout);stopFns.forEach((f,i)=>{stopTimers[i]=setTimeout(f,i*90)});fastStop=null};
@@ -381,7 +381,7 @@ mood("idle");
 let AC,opened;
 function tone(f,d,at=0,type="triangle",v=.3){if(!st.vol)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v*st.vol/100,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
 const notes=(a,s,type)=>a.forEach((f,i)=>tone(f,s*1.8,i*s,type));
-const SFX={click:()=>tone(600,.06),tick:()=>tone(320,.03,0,"square",.06),stop:()=>tone(140,.12,0,"sine",.6),win:()=>notes([523,659,784],.1),big:()=>notes([392,523,659,784,659,784,1047],.13),pick:()=>notes([880,1175],.07),curse:()=>notes([220,175,131],.2,"sawtooth"),chest:()=>notes([523,784,1047,1319,1568],.09)};
+const SFX={click:()=>tone(600,.06),tick:()=>tone(320,.03,0,"square",.06),stop:()=>tone(140,.12,0,"sine",.6),win:()=>notes([523,659,784],.1),big:()=>notes([523,659,784,659,784,1047],.13),bonus:()=>notes([659,784,988,1175,1319,1568],.13),pick:()=>notes([880,1175],.07),curse:()=>notes([220,175,131],.2,"sawtooth"),chest:()=>notes([523,784,1047,1319,1568],.09)};
 const GIFT=Object.freeze([[2,40],[3,30],[5,20],[10,8],[25,2]]);
 function award(win,bet){if(win<25*bet)return;let x=rnd(100),i=0;while(x>=GIFT[i][1])x-=GIFT[i++][1];st.gifts.push(GIFT[i][0]*bet)}
 function chest(){if(!st.gifts.length||st.bonus||$("game").hidden||document.querySelector("dialog[open]"))return;opened=false;$("art").className="";$("art").innerHTML=CH();$("cm").textContent="25x win prize";$("cw").textContent="?";$("open").textContent="Open chest";SFX.big();$("chest").showModal();mood("bonus")}
@@ -390,7 +390,7 @@ $("chest").oncancel=e=>e.preventDefault();
 function testGrid(k){if(k=="big")return Array(15).fill(0);const g=Array.from({length:15},(_,i)=>i%5);if(k=="bonus")g[0]=g[7]=g[14]=7;if(k=="small")g[5]=g[6]=g[7]=3;return g}
 const THEMES=[["Moonlit","#3b2378","#140b33"],["Forest","#1f6b45","#0a2a1d"],["Ember","#8a2f1c","#33100a"],["Ocean","#14607f","#082436"]],DBG=[["Off",null],["25x win","big"],["Bonus round","bonus"],["Small win","small"],["No win","none"]];
 function theme(){const t=THEMES[st.theme]||THEMES[0];document.body.style.setProperty("--a",t[1]);document.body.style.setProperty("--b",t[2])}
-const APP_VERSION="0.6.9";
+const APP_VERSION="0.7.0";
 function settings(){document.querySelector(".ver").textContent="Version "+APP_VERSION;$("vol").value=st.vol;$("vn").textContent=st.vol+"%";[...$("th").children].forEach((b,i)=>b.classList.toggle("on",i==st.theme));[...$("dbg").children].forEach((b,i)=>b.classList.toggle("on",DBG[i][1]===force))}
 const add=(box,list,fn)=>list.forEach((x,i)=>{const b=document.createElement("button");b.textContent=x[0];b.onclick=()=>{fn(x,i);settings();ui()};$(box).append(b)});
 add("th",THEMES,(x,i)=>{st.theme=i;save();theme()});add("dbg",DBG,x=>force=x[1]);
@@ -468,7 +468,7 @@ function tallyBonus(from,to,bet){
  requestAnimationFrame(step);
 }
 function bonusCelebrate(){
- SFX.big();mood("bonus");boom();fx(40);
+ SFX.bonus();mood("bonus");boom();fx(40);
  const b=document.createElement("div");b.className="bannerx";b.textContent="BONUS ACTIVATED";document.body.append(b);setTimeout(()=>b.remove(),2100);
 }
 Object.assign(SFX,{defeat:()=>{notes([1320,990,660],.06,"square");tone(110,.5,.18,"sawtooth",.25)}});
@@ -499,7 +499,7 @@ function reelFrame(){
  const now=performance.now();let alive=false;
  reelAnim.forEach((a,c)=>{
   if(!a||a.dead)return;
-  if(a.stop&&now-a.stop.t0>=RS_TOTAL*1000){reelDraw(a,a.stop.S1);a.w.remove();a.rin.style.visibility="";a.dead=true;return}
+  if(a.stop&&now-a.stop.t0>=RS_TOTAL*1000){reelDraw(a,a.stop.S1);a.w.remove();a.rin.style.visibility="";a.dead=true;if(a.onStopped){const f=a.onStopped;a.onStopped=null;f()}return}
   reelDraw(a,reelScroll(a,now));alive=true;
  });
  reelRaf=alive?requestAnimationFrame(reelFrame):0;
@@ -522,7 +522,7 @@ function reelSpinStart(){
  });
  if(!reelRaf)reelRaf=requestAnimationFrame(reelFrame);
 }
-function reelStop(c,g){
+function reelStop(c,g,onStopped=null){
  const a=reelAnim[c];
  if(!a){const r=document.querySelectorAll(".reel")[c];if(r)r.querySelector(".rin").style.visibility="";return}
  const now=performance.now(),S0=reelScroll(a,now),S1=Math.ceil(S0+RS_IPS*RS_MAIN/2),nlo=Math.floor(S0)-3,nhi=S1+1;
@@ -533,6 +533,7 @@ function reelStop(c,g){
  }
  const strip=reelMake(reelHTML(list,a.h,a.bs),(nhi-nlo+1)*a.h);
  a.w.append(strip);a.strip.remove();a.strip=strip;a.mode="stop";a.nhi=nhi;
+ a.onStopped=onStopped;
  a.stop={t0:now,S0,S1,M:RS_IPS*RS_MAIN,Dh:S1+RS_OVER-S0};
  reelDraw(a,S0);
  if(!reelRaf)reelRaf=requestAnimationFrame(reelFrame);

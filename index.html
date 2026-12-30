@@ -192,7 +192,8 @@ body.lobby #list>*{flex:0 0 auto!important;zoom:1!important;height:min(56vh,520p
 #castle img{z-index:1;object-fit:contain}
 #landscape-art,#tree-art{position:absolute;height:auto;max-width:none;pointer-events:none}
 #landscape-art{z-index:0;left:50%;top:-6dvh;width:100vw;transform:translateX(-50%)}
-#tree-art{z-index:2;left:calc(var(--tree-center) - var(--tree-width)/2);bottom:0;width:var(--tree-width)}
+/* The tree trunk is 55% across its image; the scenery assets have transparent lower margins. */
+#tree-art{z-index:2;left:var(--tree-center);bottom:calc(100dvh - var(--wizard-baseline));width:var(--tree-width);transform:translate(-55%,9.6%)}
 .star{z-index:1}
 #castle{z-index:2}
 body[data-castle-light="yellow-3"]{--castle-light:#b78a19}
@@ -206,17 +207,18 @@ body[data-castle-light="white"] #castle .castle-light{animation:window-flash .36
  #castle{top:auto;right:-8vw;bottom:-25vh;width:min(68vw,110vh,720px)}
 }
 body:not(.landscape-layout) #landscape-art{top:auto;bottom:8dvh;width:100vw}
-body:not(.landscape-layout) #tree-art{left:8px;bottom:2dvh;width:min(72vw,300px)}
+body:not(.landscape-layout) #tree-art{width:min(72vw,300px)}
 body.lobby #landscape-art{top:0;right:0;bottom:0;left:0;width:100%;height:100%;transform:none;object-fit:cover}
 body.lobby #tree-art,body.lobby #castle{display:none!important}
 body.landscape-layout #castle{top:auto;left:calc(var(--castle-center) + 8vw - 45dvh);right:auto;bottom:-22dvh;width:90dvh;height:120dvh;aspect-ratio:auto}
 @media(orientation:portrait){
- #host{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10vh);left:8px;bottom:auto;width:auto;height:min(20vh,150px);z-index:2;justify-content:flex-start}
+ #host{position:fixed;top:auto;bottom:calc(100dvh - var(--wizard-baseline));left:8px;width:auto;height:min(20vh,150px);z-index:2;justify-content:flex-start}
  #host .wiz{height:100%}
- #castle{top:calc(env(safe-area-inset-top,0px) + 10vh);width:min(50vw,34vh,360px)}
+ #castle{top:auto;right:8px;bottom:calc(100dvh - var(--wizard-baseline));width:min(50vw,34vh,360px);transform:translateY(17%)}
+ body:not(.landscape-layout) #game>h1,body:not(.landscape-layout) #game>#m{transform:translateY(var(--portrait-game-shift,0px))}
 }
 @media(prefers-reduced-motion:reduce){#castle .castle-light{animation:none!important}}
-body.landscape-layout #host{position:fixed;top:56%;bottom:auto;left:var(--wizard-center);transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:max(96px,calc(var(--wizard-width)*.72));height:auto;z-index:4}
+body.landscape-layout #host{position:fixed;top:auto;bottom:calc(100dvh - var(--wizard-baseline));left:var(--wizard-center);transform:translateX(-50%);display:flex;align-items:center;justify-content:center;width:max(96px,calc(var(--wizard-width)*.72));height:auto;z-index:4}
 body.landscape-layout #host .wiz{position:relative;top:auto;left:auto;transform:none;width:100%;height:auto;aspect-ratio:503/560;max-width:100%;flex:none}
 body.tight-landscape #m{width:min(64vw,calc((100dvh - 280px)*1.6))}
 body.side-castle #castle{top:auto;left:calc(var(--castle-center) + 8vw - 45dvh);right:auto;bottom:-22dvh;transform:none;width:90dvh;height:120dvh;aspect-ratio:auto}
@@ -370,6 +372,17 @@ function layoutScenery(){
  if($("game").hidden)return;
  let area=$("m").getBoundingClientRect();
  const landscape=innerWidth>innerHeight;
+ const root=document.documentElement;
+ const controlBar=document.getElementById("bar");
+ const controlTop=controlBar?controlBar.getBoundingClientRect().top:innerHeight-96;
+ root.style.setProperty("--wizard-baseline",Math.max(0,controlTop-8)+"px");
+ const title=$("game").querySelector("h1");
+ const topbar=document.getElementById("topbar");
+ const previousShift=Math.abs(parseFloat(root.style.getPropertyValue("--portrait-game-shift"))||0);
+ const titleTop=title?title.getBoundingClientRect().top+previousShift:0;
+ const minimumTop=topbar?topbar.getBoundingClientRect().bottom+8:8;
+ const gameShift=landscape?0:Math.min(150,Math.max(0,titleTop-minimumTop));
+ root.style.setProperty("--portrait-game-shift",-gameShift+"px");
  let leftSpace=Math.max(0,area.left),rightSpace=Math.max(0,innerWidth-area.right);
  document.body.classList.toggle("tight-landscape",landscape&&innerHeight>520&&Math.min(leftSpace,rightSpace)<190);
  area=$("m").getBoundingClientRect();
@@ -380,7 +393,7 @@ function layoutScenery(){
  document.documentElement.style.setProperty("--castle-center",area.right+rightSpace/2+"px");
  const treeWidth=landscape?Math.min(leftSpace*.98,innerHeight*.48,480):Math.min(innerWidth*.72,300);
  document.documentElement.style.setProperty("--tree-width",Math.max(120,treeWidth)+"px");
- document.documentElement.style.setProperty("--tree-center",landscape?wizardCenter+"px":(8+Math.max(120,treeWidth)/2)+"px");
+ document.documentElement.style.setProperty("--tree-center",wizardCenter+"px");
  document.body.classList.toggle("landscape-layout",landscape);
  document.body.classList.toggle("side-castle",landscape&&Math.min(leftSpace,rightSpace)>=120);
 }
@@ -513,7 +526,7 @@ $("chest").oncancel=e=>e.preventDefault();
 function testGrid(k){if(k=="big")return Array(15).fill(0);const g=Array.from({length:15},(_,i)=>i%5);if(k=="bonus")g[0]=g[7]=g[14]=7;if(k=="small")g[5]=g[6]=g[7]=3;return g}
 const THEMES=[["Moonlit","#3b2378","#140b33"],["Forest","#1f6b45","#0a2a1d"],["Ember","#8a2f1c","#33100a"],["Ocean","#14607f","#082436"]],DBG=[["Off",null],["25x win","big"],["Bonus round","bonus"],["Small win","small"],["No win","none"]];
 function theme(){const t=THEMES[st.theme]||THEMES[0];document.body.style.setProperty("--a",t[1]);document.body.style.setProperty("--b",t[2])}
-const APP_VERSION="0.8.0";
+const APP_VERSION="0.8.1";
 function settings(){document.querySelector(".ver").textContent="Version "+APP_VERSION;$("vol").value=st.vol;$("vn").textContent=st.vol+"%";[...$("th").children].forEach((b,i)=>b.classList.toggle("on",i==st.theme));[...$("dbg").children].forEach((b,i)=>b.classList.toggle("on",DBG[i][1]===force))}
 const add=(box,list,fn)=>list.forEach((x,i)=>{const b=document.createElement("button");b.textContent=x[0];b.onclick=()=>{fn(x,i);settings();ui()};$(box).append(b)});
 add("th",THEMES,(x,i)=>{st.theme=i;save();theme()});add("dbg",DBG,x=>force=x[1]);
